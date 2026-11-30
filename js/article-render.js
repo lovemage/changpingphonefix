@@ -114,6 +114,10 @@
     return '/news/category/' + slug + '/';
   }
 
+  function caseUrl(slug) {
+    return '/cases/' + slug + '/';
+  }
+
   function normalizeTags(tags) {
     if (!tags) return [];
     if (typeof tags === 'string') tags = tags.split(',');
@@ -181,8 +185,10 @@
     var modified = toIso(data.updated) || published;
     var tags = normalizeTags(data.tags);
     var category = data.category && data.categoryName
-      ? { slug: String(data.category), name: String(data.categoryName), path: categoryUrl(data.category) }
+      ? { slug: String(data.category), name: String(data.categoryName), path: data.categoryPath || categoryUrl(data.category) }
       : null;
+    // 維修案例等其他內容類型可指定自己的網址（預設為最新消息 /news/slug/）
+    var pagePath = data.pagePath || articleUrl(data.slug);
 
     return {
       title: title,
@@ -197,8 +203,8 @@
       tags: tags,
       category: category,
       slug: data.slug,
-      path: articleUrl(data.slug),
-      url: absoluteUrl(articleUrl(data.slug)),
+      path: pagePath,
+      url: absoluteUrl(pagePath),
       noindex: data.noindex === true,
       bodyText: bodyText
     };
@@ -211,10 +217,14 @@
     }).join('') + '</ul>';
   }
 
-  function renderBreadcrumb(title, category) {
+  var NEWS_SECTION = { name: '最新消息', path: '/news/' };
+  var CASES_SECTION = { name: '維修案例', path: '/portfolio.html' };
+
+  function renderBreadcrumb(title, category, section) {
+    section = section || NEWS_SECTION;
     return '<nav class="article-breadcrumb" aria-label="麵包屑導覽"><ol>' +
       '<li><a href="/">首頁</a></li>' +
-      '<li><a href="/news/">最新消息</a></li>' +
+      '<li><a href="' + escapeHtml(section.path) + '">' + escapeHtml(section.name) + '</a></li>' +
       (category ? '<li><a href="' + escapeHtml(category.path) + '">' + escapeHtml(category.name) + '</a></li>' : '') +
       '<li aria-current="page">' + escapeHtml(title) + '</li>' +
       '</ol></nav>';
@@ -248,7 +258,7 @@
       ? '<span class="article-updated">更新於 <time datetime="' + escapeHtml(meta.modified) + '">' + formatDate(data.updated) + '</time></span>'
       : '';
 
-    return renderBreadcrumb(meta.title, meta.category) +
+    return renderBreadcrumb(meta.title, meta.category, options.section) +
       '<article class="article">' +
         '<header class="article-header">' +
           '<div class="article-meta">' +
@@ -344,6 +354,9 @@
     });
     var hasBody = stripHtml(body).length > 0 || /<(img|iframe|table)\b/i.test(body);
     var bodyId = 'case-body-' + (index + 1);
+    // 有獨立案例頁時，卡片只放摘要並連到案例頁（完整內容只在案例頁出現，避免重複內容）
+    var pageUrl = options.pageUrl || '';
+    var summary = pageUrl ? truncateByWidth(String(item.excerpt || '').trim() || stripHtml(body), 90) : '';
 
     return '<div class="iso-box ' + category + ' col-lg-4 col-md-4 col-sm-6">' +
       '<article class="case-card">' +
@@ -354,8 +367,13 @@
           : '') +
         '<div class="case-text">' +
           '<p class="case-category">' + CASE_CATEGORIES[category] + '</p>' +
-          (title ? '<h2 class="case-title">' + escapeHtml(title) + '</h2>' : '') +
-          (hasBody
+          (title
+            ? '<h2 class="case-title">' + (pageUrl ? '<a href="' + escapeHtml(pageUrl) + '">' + escapeHtml(title) + '</a>' : escapeHtml(title)) + '</h2>'
+            : '') +
+          (pageUrl
+            ? (summary ? '<p class="case-summary">' + escapeHtml(summary) + '</p>' : '') +
+              '<a class="case-more" href="' + escapeHtml(pageUrl) + '">看完整案例 <i class="fa fa-arrow-right" aria-hidden="true"></i></a>'
+            : hasBody
             ? '<div class="case-body' + (options.expanded ? '' : ' is-clamped') + '" id="' + bodyId + '">' +
                 processBodyHtml(body, { title: title }) +
               '</div>' +
@@ -364,6 +382,42 @@
         '</div>' +
       '</article>' +
     '</div>';
+  }
+
+  /*
+   * 維修案例 → 文章資料格式，讓案例頁沿用文章版型、SEO meta 與 SEO 檢查
+   * item: { title, slug, date, updated, category, image, alt, body, excerpt, seo_title, seo_description, noindex }
+   */
+  function caseToPost(item) {
+    var category = CASE_CATEGORIES[item.category] ? item.category : 'iphone';
+    return {
+      title: item.title || '',
+      slug: item.slug || '',
+      date: item.date || '',
+      updated: item.updated || '',
+      excerpt: item.excerpt || '',
+      featured_image: item.image || '',
+      featured_image_alt: item.alt || '',
+      tags: [],
+      category: category,
+      categoryName: CASE_CATEGORIES[category],
+      categoryPath: CASES_SECTION.path,
+      pagePath: caseUrl(item.slug || ''),
+      seo_title: item.seo_title || '',
+      seo_description: item.seo_description || '',
+      noindex: item.noindex === true,
+      bodyHtml: removeDuplicateCover(item.body || '', [item.image, item.imageOriginal])
+    };
+  }
+
+  // 案例說明裡若又貼了一次主圖，案例頁上方已顯示主圖，內文那張拿掉（連同只包著它的段落）
+  function removeDuplicateCover(html, sources) {
+    var list = sources.filter(Boolean).map(function (src) { return decodeURISafe(src); });
+    if (!list.length) return html;
+    return String(html).replace(/(<p>\s*)?<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>(\s*<\/p>)?/gi, function (m, open, src, close) {
+      if (list.indexOf(decodeURISafe(src)) === -1) return m;
+      return open && !close ? open : (close && !open ? close : '');
+    }).replace(/<p>(\s|<br\s*\/?>)*<\/p>\s*$/i, '');
   }
 
   /*
@@ -378,7 +432,7 @@
 
     if (!meta.title) add('error', '缺少文章標題。');
 
-    if (!data.category) add('error', '請選擇文章分類。');
+    if (!data.category) add('error', '請選擇分類。');
     else if (meta.category) add('ok', '分類：' + meta.category.name);
 
     if (!data.slug) add('error', '缺少網址代稱（slug）。');
@@ -430,6 +484,10 @@
     absoluteUrl: absoluteUrl,
     articleUrl: articleUrl,
     categoryUrl: categoryUrl,
+    caseUrl: caseUrl,
+    caseToPost: caseToPost,
+    NEWS_SECTION: NEWS_SECTION,
+    CASES_SECTION: CASES_SECTION,
     renderCategoryNav: renderCategoryNav,
     normalizeTags: normalizeTags,
     processBodyHtml: processBodyHtml,

@@ -38,3 +38,6 @@ yarn-error.log*
 
 # 建置時產生的文章靜態頁（由 scripts/build-news.js 產生）
 news/
+
+# 建置時產生的維修案例靜態頁（由 scripts/build-portfolio.js 產生）
+cases/

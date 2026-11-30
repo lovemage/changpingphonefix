@@ -363,7 +363,32 @@
       });
   }
 
-  var NewsPreview = createClass({
+  function entryToCase(entry) {
+    var data = entry && entry.get && entry.get('data');
+    if (!data || !data.get) return null;
+    var get = function (key) { return toPlain(data.get(key)); };
+    var item = {
+      title: get('title') || '',
+      slug: get('slug') || '',
+      date: get('date') || new Date().toISOString(),
+      category: get('category') || 'iphone',
+      image: get('image') || '',
+      alt: get('alt') || '',
+      excerpt: get('excerpt') || '',
+      body: get('body') || '',
+      seo_title: get('seo_title') || '',
+      seo_description: get('seo_description') || '',
+      noindex: get('noindex') === true
+    };
+    var post = AR.caseToPost(item);
+    post.caseItem = item;
+    return post;
+  }
+
+  // 最新消息與維修案例共用：上方 SEO 檢查、下方前台頁面預覽
+  function makeArticlePreview(kind) {
+  var isCase = kind === 'cases';
+  return createClass({
     getInitialState: function () {
       return { seoOpen: true, categoryNames: categoryNames || {} };
     },
@@ -391,9 +416,9 @@
 
     render: function () {
       var self = this;
-      var post = entryToPost(this.props.entry);
+      var post = isCase ? entryToCase(this.props.entry) : entryToPost(this.props.entry);
       if (!post) return null;
-      if (post.category) post.categoryName = this.state.categoryNames[post.category] || post.category;
+      if (!isCase && post.category) post.categoryName = this.state.categoryNames[post.category] || post.category;
       var meta = AR.buildMeta(post);
       var audit = AR.seoAudit(post);
 
@@ -404,19 +429,33 @@
         })
       });
 
-      var articleHtml = AR.renderArticleMain(previewPost, {
-        resolveAsset: function (p) { return self.resolveAsset(p); }
-      });
+      var hasPage = !isCase || AR.stripHtml(post.bodyHtml).length > 0;
+      var articleHtml = hasPage
+        ? AR.renderArticleMain(previewPost, {
+            section: isCase ? AR.CASES_SECTION : AR.NEWS_SECTION,
+            resolveAsset: function (p) { return self.resolveAsset(p); }
+          })
+        : '<div class="cpfix-cases-grid">' + AR.renderCaseCard(post.caseItem, {
+            expanded: true,
+            resolveAsset: function (p) { return self.resolveAsset(p); }
+          }) + '</div>';
 
       var counts = { error: 0, warn: 0, ok: 0 };
       audit.forEach(function (r) { counts[r.level] += 1; });
 
       var googleTitle = AR.truncateByWidth(meta.fullTitle, 64);
       var googleDesc = AR.truncateByWidth(meta.description, 240);
-      var urlPath = 'cp-phonefix.com › news › ' + (post.slug || '網址代稱');
+      var urlPath = 'cp-phonefix.com › ' + (isCase ? 'cases' : 'news') + ' › ' + (post.slug || '網址代稱');
       var coverUrl = this.resolveAsset(post.featured_image || AR.SITE.defaultImage);
 
       var statusLabel = counts.error ? counts.error + ' 項需修正' : counts.warn ? counts.warn + ' 項建議' : '全部通過';
+
+      if (!hasPage) {
+        return h('div', { className: 'cpfix-preview cpfix-cases' },
+          h('p', { className: 'cpfix-cases-note' }, '尚未填寫「案例說明」：這個案例只會以卡片出現在維修案例頁，不會產生獨立網頁。填寫說明後，這裡會顯示案例頁預覽與 SEO 檢查。'),
+          h('div', { dangerouslySetInnerHTML: { __html: articleHtml } })
+        );
+      }
 
       return h('div', { className: 'cpfix-preview' },
         h('section', { className: 'cpfix-seo' + (this.state.seoOpen ? '' : ' is-collapsed') },
@@ -476,52 +515,16 @@
     }
   });
 
-  CMS.registerPreviewTemplate('news', NewsPreview);
+  }
+
+  CMS.registerPreviewTemplate('news', makeArticlePreview('news'));
+  CMS.registerPreviewTemplate('cases', makeArticlePreview('cases'));
 
   /* =========================================================
-   * 3. 維修案例預覽（與前台 portfolio.html 同一套卡片）
-   * ========================================================= */
-  var PortfolioPreview = createClass({
-    resolveAsset: function (path) {
-      if (!path) return '';
-      try {
-        var asset = this.props.getAsset(path);
-        return (asset && asset.toString()) || path;
-      } catch (e) {
-        return path;
-      }
-    },
-
-    render: function () {
-      var self = this;
-      var entry = this.props.entry;
-      var cases = (entry && entry.getIn ? toPlain(entry.getIn(['data', 'cases'])) : null) || [];
-      var html = cases.map(function (item, i) {
-        item = item || {};
-        var body = String(item.body || '').replace(/(<img\b[^>]*\bsrc=")(\/images\/[^"]+)(")/gi, function (m, a, src, b) {
-          return a + self.resolveAsset(src) + b;
-        });
-        return AR.renderCaseCard(Object.assign({}, item, { body: body }), {
-          index: i,
-          expanded: true,
-          resolveAsset: function (p) { return self.resolveAsset(p); }
-        });
-      }).join('');
-
-      return h('div', { className: 'cpfix-preview cpfix-cases' },
-        h('p', { className: 'cpfix-cases-note' }, '前台的長文案會先顯示約 6 行，訪客點「展開全文」才看到全部；這裡直接顯示完整內容方便檢查。'),
-        h('div', { className: 'cpfix-cases-grid', dangerouslySetInnerHTML: { __html: html || '<p class="case-empty">尚未新增案例。</p>' } })
-      );
-    }
-  });
-
-  CMS.registerPreviewTemplate('portfolio', PortfolioPreview);
-
-  /* =========================================================
-   * 4. 單一頁面設定（首頁設定／聯絡資訊／維修案例）
+   * 3. 單一頁面設定（文章分類／首頁設定／聯絡資訊）
    *    導航點下去直接進入編輯畫面，不必再點一次清單
    * ========================================================= */
-  var SINGLE_FILE = { categories: 'categories', homepage: 'homepage', contact: 'contact', portfolio: 'portfolio' };
+  var SINGLE_FILE = { categories: 'categories', homepage: 'homepage', contact: 'contact' };
 
   function entryHashFor(name) {
     return '#/collections/' + name + '/entries/' + SINGLE_FILE[name];

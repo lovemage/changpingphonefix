@@ -35,6 +35,11 @@
     X-Robots-Tag = "noindex, nofollow"
 
 [[headers]]
+  for = "/_cases/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
   for = "/昌平/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"

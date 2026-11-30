@@ -4,7 +4,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://cp-phonefix.com/</loc>
-    <lastmod>2025-09-18</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -29,49 +29,61 @@
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
     <image:image>
-      <image:loc>https://cp-phonefix.com/images/iphone.webp</image:loc>
-      <image:title>蘋果手機螢幕維修案例</image:title>
+      <image:loc>https://cp-phonefix.com/images/img-281e024ef8.webp</image:loc>
+      <image:title>Samsung Galaxy Z Fold7 內螢幕更換</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://cp-phonefix.com/images/iphone4.webp</image:loc>
-      <image:title>蘋果手機充電孔維修</image:title>
+      <image:loc>https://cp-phonefix.com/images/img-281e024ef8.webp</image:loc>
+      <image:title>小米 MIX Fold 4 轉軸更換</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://cp-phonefix.com/images/android.webp</image:loc>
-      <image:title>Android手機維修</image:title>
+      <image:loc>https://cp-phonefix.com/images/img-bc2e8b6892.webp</image:loc>
+      <image:title>Samsung Galaxy Z Fold6 送來時，展開後內螢幕沒有畫面。本次進行了轉軸更換，照片記錄了內螢幕亮起的畫面。</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://cp-phonefix.com/images/an1.webp</image:loc>
-      <image:title>Android螢幕更換</image:title>
+      <image:loc>https://cp-phonefix.com/images/img-8dabd86301.webp</image:loc>
+      <image:title>Samsung Galaxy Z Fold4｜內屏黑屏不顯示・轉軸排線更換</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://cp-phonefix.com/images/an2.webp</image:loc>
-      <image:title>Android電池維修</image:title>
-    </image:image>
-    <image:image>
-      <image:loc>https://cp-phonefix.com/images/an3.webp</image:loc>
-      <image:title>Android系統修復</image:title>
-    </image:image>
-    <image:image>
-      <image:loc>https://cp-phonefix.com/images/pad2.webp</image:loc>
-      <image:title>平板充電維修</image:title>
+      <image:loc>https://cp-phonefix.com/images/img-db54cdaaf1.webp</image:loc>
+      <image:title>Samsung 三星手機電池更換</image:title>
     </image:image>
     <image:image>
       <image:loc>https://cp-phonefix.com/images/img-0375681fcd.webp</image:loc>
       <image:title>手機進水搶修案例</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://cp-phonefix.com/images/img-db54cdaaf1.webp</image:loc>
-      <image:title>🔋 Samsung 三星手機電池更換｜耗電快、電力不足、自動關機！</image:title>
+      <image:loc>https://cp-phonefix.com/images/pad2.webp</image:loc>
+      <image:title>平板充電維修</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://cp-phonefix.com/images/img-8dabd86301.webp</image:loc>
-      <image:title>Samsung Galaxy Z Fold4｜內屏黑屏不顯示・轉軸排線更換</image:title>
+      <image:loc>https://cp-phonefix.com/images/an3.webp</image:loc>
+      <image:title>Android系統修復</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://cp-phonefix.com/images/an2.webp</image:loc>
+      <image:title>Android電池維修</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://cp-phonefix.com/images/an1.webp</image:loc>
+      <image:title>Android螢幕更換</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://cp-phonefix.com/images/android.webp</image:loc>
+      <image:title>Android手機維修</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://cp-phonefix.com/images/iphone4.webp</image:loc>
+      <image:title>蘋果手機充電孔維修</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://cp-phonefix.com/images/iphone.webp</image:loc>
+      <image:title>蘋果手機螢幕維修案例</image:title>
     </image:image>
   </url>
   <url>
     <loc>https://cp-phonefix.com/news/</loc>
-    <lastmod>2025-09-18</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -83,7 +95,7 @@
   </url>
   <url>
     <loc>https://cp-phonefix.com/news/category/repair-guide/</loc>
-    <lastmod>2025-09-18</lastmod>
+    <lastmod>2026-11-30</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -92,6 +104,66 @@
     <lastmod>2024-01-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://cp-phonefix.com/cases/samsung-galaxy-z-fold7-inner-screen-replacement/</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://cp-phonefix.com/images/img-281e024ef8.webp</image:loc>
+      <image:title>Samsung Galaxy Z Fold7 內螢幕更換</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cp-phonefix.com/cases/xiaomi-mix-fold-4-hinge-replacement/</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://cp-phonefix.com/images/img-281e024ef8.webp</image:loc>
+      <image:title>小米 MIX Fold 4 轉軸更換</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cp-phonefix.com/cases/samsung-galaxy-z-fold6-hinge-replacement/</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://cp-phonefix.com/images/img-bc2e8b6892.webp</image:loc>
+      <image:title>Samsung Galaxy Z Fold6 送來時，展開後內螢幕沒有畫面。本次進行了轉軸更換，照片記錄了內螢幕亮起的畫面。</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cp-phonefix.com/cases/samsung-galaxy-z-fold4-hinge-flex-cable/</loc>
+    <lastmod>2026-11-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://cp-phonefix.com/images/img-8dabd86301.webp</image:loc>
+      <image:title>Samsung Galaxy Z Fold4｜內屏黑屏不顯示・轉軸排線更換</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cp-phonefix.com/cases/samsung-battery-replacement/</loc>
+    <lastmod>2026-11-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://cp-phonefix.com/images/img-db54cdaaf1.webp</image:loc>
+      <image:title>Samsung 三星手機電池更換</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cp-phonefix.com/cases/phone-water-damage-repair/</loc>
+    <lastmod>2026-11-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://cp-phonefix.com/images/img-0375681fcd.webp</image:loc>
+      <image:title>手機進水搶修案例</image:title>
+    </image:image>
   </url>
   <url>
     <loc>https://cp-phonefix.com/news/samsung-battery-replacement-guide/</loc>
@@ -111,6 +183,16 @@
     <image:image>
       <image:loc>https://cp-phonefix.com/images/about-img.jpg</image:loc>
       <image:title>昌平手機維修店面與服務介紹</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cp-phonefix.com/news/samsung-galaxy-fold7/</loc>
+    <lastmod>2026-11-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <image:image>
+      <image:loc>https://cp-phonefix.com/images/%E6%88%90%E5%93%81%E5%9C%96.jpg</image:loc>
+      <image:title>Samsung Galaxy Z Fold7 內螢幕更換</image:title>
     </image:image>
   </url>
   <url>

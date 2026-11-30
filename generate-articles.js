@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const yaml = require('js-yaml');
+const { loadCases } = require('./scripts/lib/cases.js');
 
 // 文章（_posts）改由 scripts/build-news.js 產生靜態頁面、sitemap 與 articles.json
 
@@ -85,13 +85,8 @@ function generateSiteConfig() {
             config.contact = parseSimpleYaml(contactContent);
         }
 
-        // 讀取維修案例
-        const portfolioPath = path.join(__dirname, '_data', 'portfolio.yml');
-        if (fs.existsSync(portfolioPath)) {
-            // 案例說明是多行 HTML，需用完整的 YAML 解析器
-            const portfolioContent = fs.readFileSync(portfolioPath, 'utf8');
-            config.portfolio = yaml.load(portfolioContent) || {};
-        }
+        // 維修案例改由 _cases/*.md 管理（scripts/lib/cases.js，已套用 WebP 與純文字標題）
+        config.portfolio = { cases: loadCases() };
 
         // CMS 傳進來的文字一律轉純文字，避免 ** 或超長 alt 直接顯示
         if (config.homepage) {
@@ -104,13 +99,6 @@ function generateSiteConfig() {
                 if (config.contact[key]) config.contact[key] = toPlainText(config.contact[key]);
             });
         }
-        if (config.portfolio && Array.isArray(config.portfolio.cases)) {
-            config.portfolio.cases.forEach((item) => {
-                if (item.title) item.title = toPlainText(item.title, 60);
-                if (item.alt) item.alt = toPlainText(item.alt, 90);
-                if (typeof item.body === 'string') item.body = item.body.trim();
-            });
-        }
 
         // 套用 WebP 對照表（CMS 上傳的圖片由 scripts/optimize-images.js 轉檔）
         const mapPath = path.join(__dirname, '.image-map.json');
@@ -120,11 +108,6 @@ function generateSiteConfig() {
             if (config.homepage) {
                 ['hero_background_1', 'hero_background_2', 'about_image'].forEach((key) => {
                     if (config.homepage[key]) config.homepage[key] = swap(config.homepage[key]);
-                });
-            }
-            if (config.portfolio && Array.isArray(config.portfolio.cases)) {
-                config.portfolio.cases.forEach((item) => {
-                    if (item.image) item.image = swap(item.image);
                 });
             }
         }

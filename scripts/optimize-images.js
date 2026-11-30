@@ -6,7 +6,7 @@ const crypto = require('crypto');
 const sharp = require('sharp');
 
 const ROOT = path.join(__dirname, '..');
-const DATA_DIR = path.join(ROOT, '_data');
+const DATA_DIRS = [path.join(ROOT, '_data'), path.join(ROOT, '_cases')];
 const MAP_FILE = path.join(ROOT, '.image-map.json');
 const MAX_WIDTH = 1600;
 const QUALITY = 82;
@@ -29,15 +29,17 @@ function isAsciiName(name) {
   return /^[\x20-\x7E]+$/.test(name);
 }
 
-// 從 _data/*.yml 抓出所有 /images/ 開頭的圖片路徑
+// 從 _data/*.yml 與 _cases/*.md（維修案例）抓出所有 /images/ 開頭的圖片路徑
 function collectImageRefs() {
   const refs = new Set();
-  if (!fs.existsSync(DATA_DIR)) return refs;
-  for (const name of fs.readdirSync(DATA_DIR)) {
-    if (!name.endsWith('.yml') && !name.endsWith('.yaml')) continue;
-    const text = fs.readFileSync(path.join(DATA_DIR, name), 'utf8');
-    const matches = text.match(/\/images\/[^\s"']+/g) || [];
-    matches.forEach((m) => refs.add(m.replace(/[",]+$/, '')));
+  for (const dir of DATA_DIRS) {
+    if (!fs.existsSync(dir)) continue;
+    for (const name of fs.readdirSync(dir)) {
+      if (!/\.(ya?ml|md)$/.test(name)) continue;
+      const text = fs.readFileSync(path.join(dir, name), 'utf8');
+      const matches = text.match(/\/images\/[^\s"']+/g) || [];
+      matches.forEach((m) => refs.add(m.replace(/[",]+$/, '')));
+    }
   }
   return refs;
 }

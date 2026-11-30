@@ -58,6 +58,47 @@
   color: #1f2a30;
 }
 
+/* 有獨立案例頁：標題連結、摘要與「看完整案例」 */
+.case-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.case-title a:hover,
+.case-title a:focus-visible {
+  color: #00808c;
+}
+
+.case-summary {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.8;
+  color: #3a464d;
+  overflow-wrap: anywhere;
+}
+
+.case-more {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 4px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #00808c;
+  text-decoration: none;
+}
+
+.case-more:hover,
+.case-more:focus-visible {
+  color: #1f2a30;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.case-more .fa {
+  margin-left: 4px;
+  font-size: 12px;
+}
+
 /* 說明文案（CMS 富文本 / HTML） */
 .case-body {
   margin-top: 10px;

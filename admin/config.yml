@@ -87,6 +87,57 @@ collections:
                 hint: "分類頁網址 /news/category/網址代稱/。建立後請勿修改，否則已選此分類的文章會變成未分類、舊網址也會失效。"
               - {label: "分類說明", name: "description", widget: "text", required: false, hint: "顯示在分類頁標題下方，也是該分類頁的搜尋結果描述。建議 50～120 個中文字。"}
 
+  - name: "cases"
+    label: "維修案例"
+    label_singular: "案例"
+    description: "每個案例一筆。有填「案例說明」的案例會產生獨立網址 /cases/網址代稱/、加入 sitemap，並出現在「維修案例」頁；只放圖片沒有說明的案例只會出現在維修案例頁。發佈後約 1～2 分鐘網站會自動更新。"
+    folder: "_cases"
+    create: true
+    slug: "{{year}}-{{month}}-{{day}}-{{fields.slug}}"
+    preview_path: "cases/{{fields.slug}}/"
+    summary: "{{title}}　｜　{{year}}/{{month}}/{{day}}"
+    sortable_fields: ["date", "title"]
+    view_filters:
+      - {label: "已發佈", field: "published", pattern: true}
+      - {label: "草稿（未發佈）", field: "published", pattern: false}
+    fields:
+      - {label: "案例標題（H1）", name: "title", widget: "string", hint: "建議寫出機型＋維修項目，例如「Galaxy Z Fold7 內螢幕更換」。"}
+      - label: "網址代稱（slug）"
+        name: "slug"
+        widget: "string"
+        pattern: ['^[a-z0-9]+(?:-[a-z0-9]+)*$', "只能使用英文小寫、數字與連字號（-），例如 iphone-15-screen-replacement"]
+        hint: "案例網址會是 https://cp-phonefix.com/cases/這裡填的內容/ 。建議寫機型＋維修項目的英文，例如 iphone-15-battery-replacement。發佈後請勿再修改，否則舊網址會失效。"
+      - {label: "維修日期", name: "date", widget: "datetime", default: "{{now}}", picker_utc: false, hint: "維修案例頁依日期由新到舊排列。"}
+      - label: "設備類型"
+        name: "category"
+        widget: "select"
+        options:
+          - {label: "蘋果手機", value: "iphone"}
+          - {label: "安卓手機", value: "android"}
+          - {label: "平板", value: "tablet"}
+          - {label: "電腦", value: "laptop"}
+        default: "iphone"
+      - label: "案例圖片"
+        name: "image"
+        widget: "image"
+        hint: "建議尺寸：1920x1080px (16:9)，檔案大小不超過1MB，格式：JPG。也是案例頁頂部與 Facebook/LINE 分享的圖片。主圖不必再貼進下方案例說明。"
+      - {label: "圖片描述（alt）", name: "alt", widget: "string", hint: "用一句話描述圖片內容，給看不到圖的人與 Google 看，例如「iPhone 13 螢幕破裂更換前後對照」。"}
+      - {label: "摘要", name: "excerpt", widget: "text", required: false, hint: "顯示在維修案例頁的卡片與案例頁開頭，也是預設的搜尋結果描述。建議 40～80 個中文字。留空會自動擷取案例說明開頭。"}
+      - label: "案例說明"
+        name: "body"
+        widget: "htmleditor"
+        required: false
+        hint: "寫維修過程、故障原因、更換零件等。有填才會產生獨立案例頁。段落小標請用「標題 2」「標題 3」。"
+      - label: "SEO 標題"
+        name: "seo_title"
+        widget: "string"
+        required: false
+        hint: "搜尋結果顯示的標題，留空則使用案例標題（網站名稱會自動加在後面）。"
+      - {label: "SEO 描述", name: "seo_description", widget: "text", required: false, hint: "搜尋結果顯示的說明文字，留空則使用摘要。建議 50～120 個中文字。"}
+      - {label: "不讓搜尋引擎收錄", name: "noindex", widget: "boolean", default: false, required: false, hint: "一般案例請保持關閉。"}
+      - {label: "發布狀態", name: "published", widget: "boolean", default: true, required: false, hint: "關閉後案例會從網站移除（檔案仍保留，可再開啟）。"}
+      - {label: "內容格式", name: "format", widget: "hidden", default: "html"}
+
   - name: "homepage"
     label: "首頁設定"
     description: "首頁標題、標語與背景圖片。"
@@ -125,38 +176,3 @@ collections:
           - {label: "LINE ID", name: "line_id", widget: "string"}
           - {label: "營業時間", name: "business_hours", widget: "string"}
           - {label: "Facebook連結", name: "facebook_url", widget: "string"}
-
-  - name: "portfolio"
-    label: "維修案例"
-    description: "維修案例的圖片與說明文案，發布後約 1～2 分鐘更新到「維修案例」頁。"
-    files:
-      - label: "維修案例"
-        name: "portfolio"
-        file: "_data/portfolio.yml"
-        fields:
-          - label: "維修案例"
-            name: "cases"
-            widget: "list"
-            label_singular: "案例"
-            summary: "{{fields.title}}"
-            fields:
-              - {label: "案例標題", name: "title", widget: "string"}
-              - label: "案例圖片"
-                name: "image"
-                widget: "image"
-                hint: "建議尺寸：1920x1080px (16:9)，檔案大小不超過1MB，格式：JPG。圖片會以16:9比例顯示，建議上傳16:9橫向圖片以獲得最佳效果"
-              - label: "設備類型"
-                name: "category"
-                widget: "select"
-                options:
-                  - {label: "蘋果手機", value: "iphone"}
-                  - {label: "安卓手機", value: "android"}
-                  - {label: "平板", value: "tablet"}
-                  - {label: "電腦", value: "laptop"}
-                default: "iphone"
-              - {label: "圖片描述（alt）", name: "alt", widget: "string", hint: "用一句話描述圖片內容，給看不到圖的人與 Google 看，例如「iPhone 13 螢幕破裂更換前後對照」。"}
-              - label: "案例說明"
-                name: "body"
-                widget: "htmleditor"
-                required: false
-                hint: "可切換「富文本編輯」或「HTML 原始碼」，寫維修過程、故障原因、更換零件等。前台會顯示在圖片下方，文字較長時自動收合成「展開全文」。"

@@ -556,6 +556,340 @@
 
   window.addEventListener('hashchange', openSingleFileEntry);
   openSingleFileEntry();
+  /* =========================================================
+   * 4. 發佈新版本
+   *    「儲存」只存檔（commit 帶 [skip netlify]，不部署）；
+   *    網站每週一 09:00 自動發佈，急件由右下角「發佈新版本」觸發（每週最多 2 次，由 /.netlify/functions/publish 把關）
+   * ========================================================= */
+
+  // Decap 的「發布」實際上只是存檔，改名避免跟「發佈新版本」混淆
+  (function relabelSave() {
+    var base = CMS.getLocale && CMS.getLocale('zh_Hant');
+    if (!base) return;
+    var phrases = JSON.parse(JSON.stringify(base));
+    var map = {
+      publishing: '儲存中...',
+      publish: '儲存',
+      published: '已儲存',
+      publishNow: '儲存',
+      publishAndCreateNew: '儲存並新增',
+      publishAndDuplicate: '儲存並複製',
+      entryPublished: '已儲存（尚未上線，週一 09:00 自動發佈）',
+      onFailToPublishEntry: '無法儲存： %{details}',
+      deployButtonLabel: '查看線上版本'
+    };
+    (function walk(obj) {
+      Object.keys(obj).forEach(function (key) {
+        if (obj[key] && typeof obj[key] === 'object') walk(obj[key]);
+        else if (Object.prototype.hasOwnProperty.call(map, key) && typeof obj[key] === 'string') obj[key] = map[key];
+      });
+    })(phrases);
+    CMS.registerLocale('zh_Hant', phrases);
+  })();
+
+  var PUBLISH = {
+    api: '/.netlify/functions/publish',
+    repo: 'lovemage/changpingphonefix',
+    branch: 'main',
+    noticeKey: 'cpfix-deploy-notice-v1',
+    collapsedKey: 'cpfix-publish-collapsed',
+    pendingKey: 'cpfix-publish-sent-at'
+  };
+
+  var ICONS = {
+    close: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg>',
+    info: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><path d="M10 9v5M10 6.2v.1"/></svg>',
+    chevron: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 8l4 4 4-4"/></svg>',
+    upload: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V4M6.5 7.5L10 4l3.5 3.5M4 12.5V16h12v-3.5"/></svg>'
+  };
+
+  function el(tag, cls, html) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (html != null) node.innerHTML = html;
+    return node;
+  }
+
+  function esc(text) {
+    return String(text == null ? '' : text).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function store(key, value) {
+    try {
+      if (value === undefined) return window.localStorage.getItem(key);
+      if (value === null) window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, value);
+    } catch (e) { return null; }
+    return null;
+  }
+
+  var WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
+  function formatTime(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    var t = new Date(d.getTime() + 8 * 3600 * 1000); // 台北時間
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    return (t.getUTCMonth() + 1) + '/' + t.getUTCDate() + '（' + WEEKDAYS[t.getUTCDay()] + '）' + pad(t.getUTCHours()) + ':' + pad(t.getUTCMinutes());
+  }
+
+  // commit 訊息 → 給業主看的修改描述
+  function describeCommit(message) {
+    var line = String(message || '').split('\n')[0].replace(/\s*\[skip netlify\]\s*/i, '').trim();
+    var m = line.match(/^(Create|Update|Delete)\s+(.+?)\s+“(.+?)”$/);
+    if (m) {
+      var verb = { Create: '新增', Update: '修改', Delete: '刪除' }[m[1]];
+      var name = m[3].replace(/^\d{4}-\d{2}-\d{2}-/, '');
+      return verb + '｜' + m[2] + (name && name !== m[2] ? '：' + name : '');
+    }
+    m = line.match(/^(Upload|Delete)\s+“(.+?)”$/);
+    if (m) return (m[1] === 'Upload' ? '上傳圖片' : '刪除圖片') + '：' + m[2].split('/').pop();
+    return '網站程式更新';
+  }
+
+  function token() {
+    var id = window.netlifyIdentity;
+    var user = id && id.currentUser();
+    return user ? user.jwt() : Promise.reject(new Error('not logged in'));
+  }
+
+  function callApi(method) {
+    return token().then(function (jwt) {
+      return fetch(PUBLISH.api, { method: method, headers: { Authorization: 'Bearer ' + jwt } });
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (body) {
+        body.httpStatus = res.status;
+        return body;
+      });
+    });
+  }
+
+  // 線上版本與待上線修改（由瀏覽器直接查 GitHub 公開 API）
+  function loadPending() {
+    return fetch('/version.json', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('no version'); return r.json(); })
+      .then(function (version) {
+        if (!version.commit) return { version: version, commits: null };
+        return fetch('https://api.github.com/repos/' + PUBLISH.repo + '/compare/' + version.commit + '...' + PUBLISH.branch, { cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error('compare ' + r.status); return r.json(); })
+          .then(function (cmp) {
+            var commits = (cmp.commits || []).slice().reverse().map(function (c) {
+              return { text: describeCommit(c.commit && c.commit.message), at: c.commit && c.commit.author && c.commit.author.date };
+            });
+            return { version: version, commits: commits, count: cmp.ahead_by || commits.length };
+          })
+          .catch(function () { return { version: version, commits: null }; });
+      })
+      .catch(function () { return { version: null, commits: null }; });
+  }
+
+  /* ---------- 部署更新說明（中英雙語，可關閉） ---------- */
+
+  function renderNotice(dock) {
+    var old = dock.querySelector('.cpfix-notice');
+    if (old) old.remove();
+    var notice = el('section', 'cpfix-notice');
+    notice.setAttribute('aria-labelledby', 'cpfix-notice-title');
+    notice.innerHTML =
+      '<header class="cpfix-notice-head">' +
+        '<h2 id="cpfix-notice-title">伺服器部署更新說明<span lang="en">Server deployment update</span></h2>' +
+        '<button type="button" class="cpfix-icon-btn" data-close aria-label="關閉說明 Close">' + ICONS.close + '</button>' +
+      '</header>' +
+      '<ol class="cpfix-notice-list">' +
+        '<li><p>按「儲存」只會存檔，網站不會馬上更新。</p><p lang="en">Saving keeps your changes, but the live site is not updated right away.</p></li>' +
+        '<li><p>每週一 09:00 自動發佈這一週儲存的所有修改。</p><p lang="en">Every Monday at 09:00 (Taiwan time), all saved changes go live automatically.</p></li>' +
+        '<li><p>急件（例如臨時店休、優惠異動）可按右下角「發佈新版本」，每週最多 2 次。</p><p lang="en">For urgent updates, use “Publish new version” at the bottom right — up to 2 times per week.</p></li>' +
+        '<li><p>建議把這週要發的文章、案例都完成後再一起發佈。固定每週更新一次，新內容會一起進入 sitemap，Google 也比較容易一次抓到。</p><p lang="en">Finish the week’s posts and cases first, then publish them together. A steady weekly update adds new pages to the sitemap at once, which makes them easier for Google to pick up.</p></li>' +
+      '</ol>' +
+      '<div class="cpfix-notice-foot"><button type="button" class="cpfix-btn" data-close>我知道了<span lang="en">Got it</span></button></div>';
+    notice.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-close]')) return;
+      store(PUBLISH.noticeKey, '1');
+      notice.remove();
+    });
+    dock.insertBefore(notice, dock.firstChild);
+  }
+
+  /* ---------- 右下角狀態卡 ---------- */
+
+  var state = { pending: null, status: null, busy: false, message: '', error: '' };
+  var dock, card, dialog;
+
+  function sentRecently() {
+    var sent = Number(store(PUBLISH.pendingKey) || 0);
+    if (!sent) return false;
+    var builtAt = state.pending && state.pending.version ? Date.parse(state.pending.version.builtAt) : 0;
+    if (builtAt > sent || Date.now() - sent > 15 * 60 * 1000) {
+      store(PUBLISH.pendingKey, null);
+      return false;
+    }
+    return true;
+  }
+
+  function renderCard() {
+    if (!card) return;
+    var p = state.pending;
+    var q = state.status && state.status.quota;
+    var deploying = sentRecently();
+    var count = p && p.commits ? p.count : null;
+    var collapsed = store(PUBLISH.collapsedKey) === '1';
+
+    var pendingText = deploying ? '發佈中，約 1～2 分鐘後上線'
+      : count === null ? '無法取得待上線的修改'
+      : count === 0 ? '所有修改都已上線'
+      : '<strong>' + count + '</strong> 筆修改尚未上線';
+    var disabledReason = deploying ? '發佈中'
+      : !q ? '讀取中'
+      : q.remaining <= 0 ? '本週次數已用完'
+      : count === 0 ? '沒有新修改'
+      : '';
+
+    card.classList.toggle('is-collapsed', collapsed);
+    card.innerHTML =
+      '<header class="cpfix-card-head">' +
+        '<h2>網站發佈</h2>' +
+        '<div class="cpfix-card-tools">' +
+          '<button type="button" class="cpfix-icon-btn" data-notice aria-label="部署更新說明" title="部署更新說明">' + ICONS.info + '</button>' +
+          '<button type="button" class="cpfix-icon-btn cpfix-collapse" data-collapse aria-expanded="' + (!collapsed) + '" aria-label="' + (collapsed ? '展開' : '收合') + '">' + ICONS.chevron + '</button>' +
+        '</div>' +
+      '</header>' +
+      '<p class="cpfix-card-pending" aria-live="polite">' + pendingText + '</p>' +
+      (collapsed ? '' :
+        '<dl class="cpfix-card-meta">' +
+          '<div><dt>線上版本</dt><dd>' + (p && p.version ? formatTime(p.version.builtAt) : '—') + '</dd></div>' +
+          '<div><dt>自動發佈</dt><dd>' + (state.status ? formatTime(state.status.nextAutoPublish) : '每週一 09:00') + '</dd></div>' +
+          '<div><dt>本週手動</dt><dd>' + (q ? '剩 <strong>' + q.remaining + '</strong> / ' + q.limit + ' 次' : '—') + '</dd></div>' +
+        '</dl>' +
+        (state.error ? '<p class="cpfix-card-error" role="alert">' + esc(state.error) + '</p>' : '') +
+        (state.message ? '<p class="cpfix-card-ok" role="status">' + esc(state.message) + '</p>' : '')) +
+      '<button type="button" class="cpfix-btn cpfix-btn-primary" data-publish' + (disabledReason ? ' disabled' : '') + '>' +
+        ICONS.upload + '<span>' + (disabledReason && disabledReason !== '讀取中' ? '發佈新版本（' + disabledReason + '）' : '發佈新版本') + '</span>' +
+      '</button>';
+  }
+
+  function refresh() {
+    return Promise.all([
+      loadPending(),
+      callApi('GET').catch(function () { return { httpStatus: 0 }; })
+    ]).then(function (res) {
+      state.pending = res[0];
+      if (res[1] && res[1].quota) state.status = res[1];
+      else state.error = res[1] && res[1].httpStatus === 401 ? '登入已過期，請重新整理頁面。' : (res[1] && res[1].error) || '無法連線到發佈服務。';
+      renderCard();
+    });
+  }
+
+  /* ---------- 發佈確認視窗 ---------- */
+
+  function openDialog() {
+    var p = state.pending || {};
+    var q = state.status.quota;
+    var commits = p.commits || [];
+    var shown = commits.slice(0, 8);
+    if (!dialog) {
+      dialog = el('dialog', 'cpfix-dialog');
+      dialog.setAttribute('aria-labelledby', 'cpfix-dialog-title');
+      document.body.appendChild(dialog);
+      dialog.addEventListener('click', function (e) {
+        if (e.target === dialog || e.target.closest('[data-cancel]')) dialog.close();
+        if (e.target.closest('[data-confirm]')) confirmPublish(e.target.closest('[data-confirm]'));
+      });
+    }
+    dialog.innerHTML =
+      '<form method="dialog" class="cpfix-dialog-body">' +
+        '<h2 id="cpfix-dialog-title">發佈新版本</h2>' +
+        '<p class="cpfix-dialog-lead">' + (commits.length
+          ? '以下 ' + p.count + ' 筆修改會一起上線，約 1～2 分鐘後生效。'
+          : '無法取得修改清單，發佈後會上線目前所有已儲存的內容。') + '</p>' +
+        (shown.length ? '<ul class="cpfix-change-list">' + shown.map(function (c) {
+          return '<li><span>' + esc(c.text) + '</span><time>' + (c.at ? formatTime(c.at) : '') + '</time></li>';
+        }).join('') + (commits.length > shown.length ? '<li class="is-more">…還有 ' + (commits.length - shown.length) + ' 筆</li>' : '') + '</ul>' : '') +
+        '<div class="cpfix-dialog-tip">' +
+          '<p><strong>發佈前請確認本週要發的文章、案例都完成了。</strong></p>' +
+          '<p>手動發佈每週只有 ' + q.limit + ' 次（本週剩 ' + q.remaining + ' 次）。沒有急件的話，等週一 09:00 自動發佈就好；固定每週更新一次，新內容會一起進入 sitemap，Google 也比較容易一次抓到。</p>' +
+        '</div>' +
+        '<div class="cpfix-dialog-actions">' +
+          '<button type="button" class="cpfix-btn" data-cancel>先不要，等週一自動發佈</button>' +
+          '<button type="button" class="cpfix-btn cpfix-btn-primary" data-confirm>確認發佈（用掉 1 次）</button>' +
+        '</div>' +
+      '</form>';
+    dialog.showModal();
+  }
+
+  function confirmPublish(button) {
+    button.disabled = true;
+    button.textContent = '發佈中…';
+    state.error = '';
+    state.message = '';
+    callApi('POST').then(function (res) {
+      if (res.quota) state.status = res;
+      if (res.ok) {
+        store(PUBLISH.pendingKey, String(Date.now()));
+        state.message = '已送出，約 1～2 分鐘後網站會更新。';
+      } else {
+        state.error = res.error || '發佈失敗，請稍後再試。';
+      }
+    }).catch(function () {
+      state.error = '無法連線到發佈服務，請稍後再試。';
+    }).then(function () {
+      if (dialog.open) dialog.close();
+      renderCard();
+    });
+  }
+
+  /* ---------- 掛載 ---------- */
+
+  var pollTimer = null;
+  function mount() {
+    if (dock) return;
+    dock = el('aside', 'cpfix-dock');
+    dock.setAttribute('aria-label', '網站發佈');
+    card = el('section', 'cpfix-card');
+    dock.appendChild(card);
+    document.body.appendChild(dock);
+    if (!store(PUBLISH.noticeKey)) renderNotice(dock);
+
+    card.addEventListener('click', function (e) {
+      if (e.target.closest('[data-notice]')) renderNotice(dock);
+      if (e.target.closest('[data-collapse]')) {
+        store(PUBLISH.collapsedKey, store(PUBLISH.collapsedKey) === '1' ? null : '1');
+        renderCard();
+      }
+      var btn = e.target.closest('[data-publish]');
+      if (btn && !btn.disabled) {
+        state.message = '';
+        state.error = '';
+        openDialog();
+      }
+    });
+
+    renderCard();
+    refresh();
+    // 剛存檔或剛發佈後狀態會變，定期更新（分頁在背景時不查）
+    pollTimer = window.setInterval(function () {
+      if (!document.hidden) refresh();
+    }, 60 * 1000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+  }
+
+  function unmount() {
+    if (pollTimer) window.clearInterval(pollTimer);
+    pollTimer = null;
+    if (dock) dock.remove();
+    dock = card = null;
+  }
+
+  if (window.netlifyIdentity) {
+    window.netlifyIdentity.on('init', function (user) { if (user) mount(); });
+    window.netlifyIdentity.on('login', mount);
+    window.netlifyIdentity.on('logout', unmount);
+  }
+  window.addEventListener('load', function () {
+    var id = window.netlifyIdentity;
+    if (id && id.currentUser()) mount();
+  });
+
   CMS.registerPreviewStyle('/css/bootstrap.min.css');
   CMS.registerPreviewStyle('/css/font-awesome.min.css');
   CMS.registerPreviewStyle('/css/style.css');

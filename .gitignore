@@ -41,3 +41,9 @@ news/
 
 # 建置時產生的維修案例靜態頁（由 scripts/build-portfolio.js 產生）
 cases/
+
+# Netlify CLI 本機連結
+.netlify/
+
+# 建置時產生的版本資訊
+version.json

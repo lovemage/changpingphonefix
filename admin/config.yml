@@ -1,6 +1,13 @@
 backend:
   name: git-gateway
   branch: main # Branch to update (optional; defaults to master)
+  # 後台「儲存」不觸發 Netlify 部署（節省 credit）；網站由每週一 09:00 自動發佈或後台「發佈新版本」更新
+  commit_messages:
+    create: "Create {{collection}} “{{slug}}” [skip netlify]"
+    update: "Update {{collection}} “{{slug}}” [skip netlify]"
+    delete: "Delete {{collection}} “{{slug}}” [skip netlify]"
+    uploadMedia: "Upload “{{path}}” [skip netlify]"
+    deleteMedia: "Delete “{{path}}” [skip netlify]"
 
 # 本地開發模式：執行 npx decap-server 後取消註解（部署前請再註解掉）
 # local_backend: true
@@ -17,7 +24,7 @@ collections:
   - name: "news"
     label: "最新消息"
     label_singular: "文章"
-    description: "發佈後約 1～2 分鐘網站會自動更新。每篇文章會產生獨立網址 /news/網址代稱/，並自動加入 sitemap。右側預覽與上方「SEO 檢查」會即時顯示前台樣式與建議。"
+    description: "儲存後不會馬上上線：每週一 09:00 自動更新網站，急件可按右下角「發佈新版本」。每篇文章會產生獨立網址 /news/網址代稱/，並自動加入 sitemap。右側預覽與上方「SEO 檢查」會即時顯示前台樣式與建議。"
     folder: "_posts"
     create: true
     slug: "{{year}}-{{month}}-{{day}}-{{fields.slug}}"
@@ -34,7 +41,7 @@ collections:
         name: "slug"
         widget: "string"
         pattern: ['^[a-z0-9]+(?:-[a-z0-9]+)*$', "只能使用英文小寫、數字與連字號（-），例如 iphone-15-battery-replacement"]
-        hint: "文章網址會是 https://cp-phonefix.com/news/這裡填的內容/ 。發佈後請勿再修改，否則舊網址會失效。"
+        hint: "文章網址會是 https://cp-phonefix.com/news/這裡填的內容/ 。上線後請勿再修改，否則舊網址會失效。"
       - {label: "發布日期", name: "date", widget: "datetime", default: "{{now}}", picker_utc: false}
       - label: "文章分類"
         name: "category"
@@ -90,7 +97,7 @@ collections:
   - name: "cases"
     label: "維修案例"
     label_singular: "案例"
-    description: "每個案例一筆。有填「案例說明」的案例會產生獨立網址 /cases/網址代稱/、加入 sitemap，並出現在「維修案例」頁；只放圖片沒有說明的案例只會出現在維修案例頁。發佈後約 1～2 分鐘網站會自動更新。"
+    description: "每個案例一筆。有填「案例說明」的案例會產生獨立網址 /cases/網址代稱/、加入 sitemap，並出現在「維修案例」頁；只放圖片沒有說明的案例只會出現在維修案例頁。儲存後不會馬上上線：每週一 09:00 自動更新網站，急件可按右下角「發佈新版本」。"
     folder: "_cases"
     create: true
     slug: "{{year}}-{{month}}-{{day}}-{{fields.slug}}"
@@ -106,7 +113,7 @@ collections:
         name: "slug"
         widget: "string"
         pattern: ['^[a-z0-9]+(?:-[a-z0-9]+)*$', "只能使用英文小寫、數字與連字號（-），例如 iphone-15-screen-replacement"]
-        hint: "案例網址會是 https://cp-phonefix.com/cases/這裡填的內容/ 。建議寫機型＋維修項目的英文，例如 iphone-15-battery-replacement。發佈後請勿再修改，否則舊網址會失效。"
+        hint: "案例網址會是 https://cp-phonefix.com/cases/這裡填的內容/ 。建議寫機型＋維修項目的英文，例如 iphone-15-battery-replacement。上線後請勿再修改，否則舊網址會失效。"
       - {label: "維修日期", name: "date", widget: "datetime", default: "{{now}}", picker_utc: false, hint: "維修案例頁依日期由新到舊排列。"}
       - label: "設備類型"
         name: "category"

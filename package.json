@@ -4,10 +4,11 @@
   "description": "昌平手機維修網站",
   "private": true,
   "scripts": {
-    "build": "node scripts/optimize-images.js && node generate-articles.js && node scripts/build-news.js && node scripts/build-portfolio.js",
+    "build": "node scripts/optimize-images.js && node generate-articles.js && node scripts/build-news.js && node scripts/build-portfolio.js && node scripts/write-version.js",
     "dev": "npm run build && python3 -m http.server 8000"
   },
   "dependencies": {
+    "@netlify/blobs": "11.1.12",
     "js-yaml": "4.1.0",
     "marked": "18.1.1",
     "sharp": "^0.34.0"
@@ -15,7 +16,11 @@
   "engines": {
     "node": ">=20"
   },
-  "keywords": ["phone repair", "mobile repair", "台中維修"],
+  "keywords": [
+    "phone repair",
+    "mobile repair",
+    "台中維修"
+  ],
   "author": "昌平手機維修",
   "license": "MIT"
 }
